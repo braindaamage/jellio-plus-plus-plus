@@ -10,6 +10,9 @@ owner: "braindaamage"
 artifacts:
   - "Jellyfin.Plugin.Jellio.dll"
 changelog: |
+  1.11.0.0 (braindaamage fork): Jellyseerr requests answer with a short confirmation
+  video (sent / already requested / error) instead of plain text, so Stremio's player
+  shows a message instead of a playback error.
   1.10.0.0 (braindaamage fork): optional Direct Play stream (original file, static=true,
   no HLS/remux/transcode); ApiKey instead of legacy api_key (works with Jellyfin 12
   EnableLegacyAuthorization=false); access token redacted in the plugin log.

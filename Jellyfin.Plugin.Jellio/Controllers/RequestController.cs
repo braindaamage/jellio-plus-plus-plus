@@ -21,9 +21,26 @@ public class RequestController : ControllerBase
     private static readonly ConcurrentDictionary<string, object> _requestLocks = new();
     private static readonly TimeSpan _cacheDuration = TimeSpan.FromSeconds(30);
 
+    // Outcome of the first call per cache key, so the player's repeated range requests get the same clip
+    private static readonly ConcurrentDictionary<string, ConfirmationKind> _resultCache = new();
+
+    private static string CacheKey(Guid userId, string identifier, string type) => $"{userId}:{identifier}:{type}";
+
+    private FileContentResult Video(ConfirmationKind kind, string? cacheKey = null)
+    {
+        if (cacheKey is not null)
+        {
+            _resultCache[cacheKey] = kind;
+        }
+
+        var file = File(ConfirmationVideo.Get(kind), ConfirmationVideo.ContentType);
+        file.EnableRangeProcessing = true;
+        return file;
+    }
+
     private static bool TryMarkAsProcessing(Guid userId, string identifier, string type)
     {
-        var cacheKey = $"{userId}:{identifier}:{type}";
+        var cacheKey = CacheKey(userId, identifier, type);
         var lockObj = _requestLocks.GetOrAdd(cacheKey, _ => new object());
 
         lock (lockObj)
@@ -94,7 +111,7 @@ public class RequestController : ControllerBase
                 var errorMsg = "[Jellyseerr] ERROR: Jellyseerr not configured or disabled";
                 Console.WriteLine(errorMsg);
                 LogBuffer.AddLog(errorMsg, LogLevel.Error);
-                return BadRequest("Jellyseerr is not configured.");
+                return Video(ConfirmationKind.Error);
             }
 
             int? maybeTmdbId = tmdbId;
@@ -107,7 +124,7 @@ public class RequestController : ControllerBase
                 if (string.IsNullOrWhiteSpace(title))
                 {
                     Console.WriteLine("[Jellyseerr] ERROR: No tmdbId or title provided");
-                    return Problem("Either tmdbId or title parameter is required.", statusCode: 400);
+                    return Video(ConfirmationKind.Error);
                 }
 
                 Console.WriteLine($"[Jellyseerr] Searching Jellyseerr for title: {title}");
@@ -146,7 +163,7 @@ public class RequestController : ControllerBase
             if (maybeTmdbId is null)
             {
                 Console.WriteLine("[Jellyseerr] ERROR: Could not resolve TMDB ID");
-                return Problem("Unable to resolve TMDB id for request.", statusCode: 502);
+                return Video(ConfirmationKind.Error);
             }
 
             int id = maybeTmdbId.Value;
@@ -156,9 +173,10 @@ public class RequestController : ControllerBase
 
             // Check for duplicate request (with lock to prevent race condition)
             var identifier = $"{type}:{id.ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+            var cacheKey = CacheKey(userId.Value, identifier, type);
             if (!TryMarkAsProcessing(userId.Value, identifier, type))
             {
-                return Content("✓ Request already sent (duplicate prevented)", "text/plain");
+                return Video(_resultCache.TryGetValue(cacheKey, out var previous) ? previous : ConfirmationKind.Sent);
             }
 
             var status = await JellyseerrStatusService.GetMediaStatus(client, id, type);
@@ -167,7 +185,7 @@ public class RequestController : ControllerBase
                 var duplicateMsg = $"[Jellyseerr] Existing Jellyseerr media/request found for {type} TMDB {id}: {status}";
                 Console.WriteLine(duplicateMsg);
                 LogBuffer.AddLog(duplicateMsg, LogLevel.Info);
-                return Content($"✓ Already {DescribeExistingStatus(status)} in Jellyseerr", "text/plain");
+                return Video(ConfirmationKind.Exists, cacheKey);
             }
 
             // Build request body - only include seasons for TV shows
@@ -209,14 +227,13 @@ public class RequestController : ControllerBase
 
                 // Already marked in cache at the start, no need to mark again
 
-                // Return a simple success message
-                // Stremio will attempt to play this URL, fail gracefully, but the request is already sent
-                return Content("✓ Content request sent to Jellyseerr successfully!", "text/plain");
+                // Return a short confirmation clip so the player shows a message instead of an error
+                return Video(ConfirmationKind.Sent, cacheKey);
             }
 
             var failContent = await createResp.Content.ReadAsStringAsync();
             Console.WriteLine($"[Jellyseerr] ERROR: Request failed with: {failContent}");
-            return Problem($"Jellyseerr request failed with status {(int)createResp.StatusCode}.", statusCode: 502);
+            return Video(ConfirmationKind.Error, cacheKey);
         }
         catch (Exception ex)
         {
@@ -226,19 +243,7 @@ public class RequestController : ControllerBase
             Console.WriteLine(stackMsg);
             LogBuffer.AddLog(errorMsg, LogLevel.Error);
             LogBuffer.AddLog(stackMsg, LogLevel.Error);
-            return Problem($"Error creating Jellyseerr request: {ex.Message}", statusCode: 500);
+            return Video(ConfirmationKind.Error);
         }
-    }
-
-    private static string DescribeExistingStatus(string status)
-    {
-        return status switch
-        {
-            "pending" => "requested",
-            "processing" => "downloading",
-            "partially_available" => "partially available",
-            "available" => "available",
-            _ => "known",
-        };
     }
 }

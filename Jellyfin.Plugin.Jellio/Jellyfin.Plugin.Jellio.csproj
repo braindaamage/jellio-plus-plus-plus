@@ -32,6 +32,7 @@
     <EmbeddedResource Include="Web\config.html" />
     <EmbeddedResource Include="Web\redirect.html" />
     <EmbeddedResource Include="Web\index.html" />
+    <EmbeddedResource Include="Web\videos\*.mp4" />
   </ItemGroup>
 
 </Project>
