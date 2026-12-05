@@ -2,6 +2,7 @@ import type { FC } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { ConfigFormType } from '@/components/configForm/formSchema.tsx';
 import { Button } from '@/components/ui/button.tsx';
+import { Checkbox } from '@/components/ui/checkbox.tsx';
 import {
   FormControl,
   FormDescription,
@@ -26,6 +27,7 @@ const DEFAULT_VALUES = {
   forceTranscodeVideo: false,
   forceTranscodeAudio: false,
   maxVideoBitrate: 120,
+  enableDirectPlay: false,
 };
 
 const VIDEO_MODE_OPTIONS: {
@@ -145,6 +147,7 @@ export const TranscodingFieldset: FC<Props> = ({ form }) => {
     form.setValue('forceTranscodeVideo', DEFAULT_VALUES.forceTranscodeVideo);
     form.setValue('forceTranscodeAudio', DEFAULT_VALUES.forceTranscodeAudio);
     form.setValue('maxVideoBitrate', DEFAULT_VALUES.maxVideoBitrate);
+    form.setValue('enableDirectPlay', DEFAULT_VALUES.enableDirectPlay);
   };
 
   return (
@@ -172,6 +175,31 @@ export const TranscodingFieldset: FC<Props> = ({ form }) => {
           then transcodes only the unsupported track type.
         </p>
       </div>
+
+      <FormField
+        control={form.control}
+        name="enableDirectPlay"
+        render={({ field }) => (
+          <FormItem className="flex items-center justify-between gap-4 rounded-md border px-3 py-2">
+            <div>
+              <FormLabel>Direct Play (original file)</FormLabel>
+              <FormDescription>
+                Adds a first stream that serves the untouched original file
+                (no HLS, no remux, no transcoding). All audio and subtitle
+                tracks stay in the file and the player chooses them. The
+                streams below remain as a fallback.
+              </FormDescription>
+            </div>
+            <FormControl>
+              <Checkbox
+                checked={field.value ?? false}
+                onCheckedChange={(checked) => field.onChange(checked === true)}
+              />
+            </FormControl>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
 
       <FormField
         control={form.control}

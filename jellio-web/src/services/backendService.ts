@@ -66,6 +66,7 @@ export const saveConfigDataSchema = z.object({
   forceTranscodeVideo: z.boolean(),
   forceTranscodeAudio: z.boolean(),
   maxVideoBitrate: z.number(),
+  enableDirectPlay: z.boolean(),
 });
 
 export type SaveConfigData = z.infer<typeof saveConfigDataSchema>;

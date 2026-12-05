@@ -3,6 +3,8 @@
 
 Stream your Jellyfin library directly in Stremio with seamless integration.
 
+**braindaamage fork (1.10.0.0):** adds an optional *Direct Play* stream (the original file with `static=true`, no HLS, remux or transcoding) and uses `ApiKey` instead of the legacy `api_key` query parameter, which Jellyfin 12 rejects by default (`EnableLegacyAuthorization=false`).
+
 **Jellio+++** is a fork of a fork:
 
 - [**Jellio**](https://github.com/vanchaxy/jellio) by [Vanchaxy](https://github.com/vanchaxy) - the original Jellyfin↔Stremio bridge.

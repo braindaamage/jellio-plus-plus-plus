@@ -6,8 +6,10 @@ description: |
   This plugin provides integration between Jellyfin and the Jellio++ service.
   Fork of InfiniteAvenger/jellio-plus, updated for Jellyfin 12.0.0-rc1.
 category: "General"
-owner: "wujekbogdan"
+owner: "braindaamage"
 artifacts:
   - "Jellyfin.Plugin.Jellio.dll"
 changelog: |
-  Updated for Jellyfin 12.0.0-rc1.
+  1.10.0.0 (braindaamage fork): optional Direct Play stream (original file, static=true,
+  no HLS/remux/transcode); ApiKey instead of legacy api_key (works with Jellyfin 12
+  EnableLegacyAuthorization=false); access token redacted in the plugin log.

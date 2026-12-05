@@ -183,7 +183,8 @@ public class WebController : ControllerBase
                 enableDirectStreaming = true,
                 forceTranscodeVideo = false,
                 forceTranscodeAudio = false,
-                maxVideoBitrate = 120
+                maxVideoBitrate = 120,
+                enableDirectPlay = false
             });
         }
 
@@ -207,7 +208,8 @@ public class WebController : ControllerBase
             enableDirectStreaming = config.EnableDirectStreaming,
             forceTranscodeVideo = config.ForceTranscodeVideo,
             forceTranscodeAudio = config.ForceTranscodeAudio,
-            maxVideoBitrate = config.MaxVideoBitrate
+            maxVideoBitrate = config.MaxVideoBitrate,
+            enableDirectPlay = config.EnableDirectPlay
         });
     }
 
@@ -271,6 +273,7 @@ public class WebController : ControllerBase
         config.ForceTranscodeVideo = videoTranscodingMode == TranscodingModeForce;
         config.ForceTranscodeAudio = audioTranscodingMode == TranscodingModeForce;
         config.MaxVideoBitrate = request.MaxVideoBitrate;
+        config.EnableDirectPlay = request.EnableDirectPlay;
 
         Plugin.Instance.SaveConfiguration();
 

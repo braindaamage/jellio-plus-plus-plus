@@ -577,7 +577,7 @@ public class AddonController : ControllerBase
                     return new SubtitleDto
                     {
                         Id = $"jelliopp-{dto.Id}-{sub.Index}",
-                        Url = $"{baseUrl}/Videos/{dto.Id}/{source.Id}/Subtitles/{sub.Index}/0/Stream.{format}?api_key={authToken}",
+                        Url = $"{baseUrl}/Videos/{dto.Id}/{source.Id}/Subtitles/{sub.Index}/0/Stream.{format}?ApiKey={authToken}",
                         Lang = $"{label} ({lang})",
                     };
                 }).ToList();
@@ -611,13 +611,13 @@ public class AddonController : ControllerBase
 
                 var audioCodecs = GetAudioCodecs(audioTranscodingMode);
 
-                return streamChoices.Select(audioStream =>
+                var hlsStreams = streamChoices.Select(audioStream =>
                 {
                     var videoCodecs = GetVideoCodecs(source, videoTranscodingMode);
                     var queryParameters = new Dictionary<string, string?>
                     {
                         ["mediaSourceId"] = source.Id,
-                        ["api_key"] = authToken,
+                        ["ApiKey"] = authToken,
                         ["videoCodec"] = string.Join(',', videoCodecs),
                         ["audioCodec"] = string.Join(',', audioCodecs),
                         ["enableDirectPlay"] = enableDirectPlayback ? "true" : "false",
@@ -661,7 +661,7 @@ public class AddonController : ControllerBase
                         maxVideoBitrate);
                     LogBuffer.AddLog($"[Stream]   Jellyfin mode: {jellyfinStreamMode}", LogLevel.Info);
 
-                    LogBuffer.AddLog($"[Stream]   URL: {streamUrl}", LogLevel.Info);
+                    LogBuffer.AddLog($"[Stream]   URL: {RedactToken(streamUrl, authToken)}", LogLevel.Info);
 
                     return new StreamDto
                     {
@@ -678,11 +678,69 @@ public class AddonController : ControllerBase
                         Subtitles = subtitles.Count > 0 ? subtitles : null,
                     };
                 });
+
+                if (pluginConfig?.EnableDirectPlay != true)
+                {
+                    return hlsStreams;
+                }
+
+                // Direct play first (original file, untouched); HLS streams stay as fallback.
+                var directStream = BuildDirectPlayStream(dto, source, baseUrl, authToken, subtitles);
+                LogBuffer.AddLog($"[Stream]   Direct play URL: {RedactToken(directStream.Url, authToken)}", LogLevel.Info);
+                return new[] { directStream }.Concat(hlsStreams);
             });
         }).ToList();
 
         LogBuffer.AddLog($"[Stream] Returning {streams.Count} stream(s)", LogLevel.Info);
         return Ok(new { streams });
+    }
+
+    /// <summary>
+    /// Builds a direct play stream: the original file served by Jellyfin with static=true
+    /// (no remux, no transcode). Every audio and subtitle track stays in the file, so the
+    /// player picks them itself.
+    /// </summary>
+    internal static StreamDto BuildDirectPlayStream(
+        BaseItemDto dto,
+        MediaSourceInfo source,
+        string baseUrl,
+        string authToken,
+        List<SubtitleDto> subtitles)
+    {
+        var container = (source.Container ?? string.Empty).Split(',')[0].Trim();
+        var extension = string.IsNullOrEmpty(container) ? string.Empty : $".{container}";
+        var query = QueryString.Create(new Dictionary<string, string?>
+        {
+            ["static"] = "true",
+            ["mediaSourceId"] = source.Id,
+            ["ApiKey"] = authToken,
+        });
+
+        return new StreamDto
+        {
+            Url = $"{baseUrl}/Videos/{dto.Id}/stream{extension}{query}",
+            Name = "Jellio++ - Direct Play",
+            Description = $"{source.Name}\nOriginal file, no transcoding",
+            BehaviorHints = new BehaviorHintsDto
+            {
+                Filename = string.IsNullOrEmpty(source.Path) ? null : Path.GetFileName(source.Path),
+                VideoSize = source.Size,
+                VideoHash = OpenSubtitlesHash.ComputeFromPath(source.Path),
+                NotWebReady = true,
+            },
+            Subtitles = subtitles.Count > 0 ? subtitles : null,
+        };
+    }
+
+    /// <summary>Hides the access token before a URL goes to the plugin log buffer.</summary>
+    internal static string RedactToken(string? url, string? token)
+    {
+        if (string.IsNullOrEmpty(url) || string.IsNullOrEmpty(token))
+        {
+            return url ?? string.Empty;
+        }
+
+        return url.Replace(token, "***", StringComparison.Ordinal);
     }
 
     [HttpGet("manifest.json")]

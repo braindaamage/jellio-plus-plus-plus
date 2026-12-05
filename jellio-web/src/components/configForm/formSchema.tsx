@@ -22,6 +22,7 @@ export const formSchema = z.object({
   forceTranscodeVideo: z.boolean().default(false),
   forceTranscodeAudio: z.boolean().default(false),
   maxVideoBitrate: z.number().min(10).max(200).default(120),
+  enableDirectPlay: z.boolean().default(false),
 });
 
 export type ConfigFormType = z.input<typeof formSchema>;

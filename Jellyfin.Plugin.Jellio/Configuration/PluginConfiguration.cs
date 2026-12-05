@@ -19,4 +19,7 @@ public class PluginConfiguration : BasePluginConfiguration
     public bool ForceTranscodeVideo { get; set; } = false;
     public bool ForceTranscodeAudio { get; set; } = false;
     public int MaxVideoBitrate { get; set; } = 120;
+
+    // Direct play: offer the original file (static stream, no HLS/remux) as the first stream.
+    public bool EnableDirectPlay { get; set; } = false;
 }

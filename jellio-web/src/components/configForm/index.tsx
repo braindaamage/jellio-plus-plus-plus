@@ -44,6 +44,7 @@ const ConfigForm: FC<Props> = ({ serverInfo }) => {
       forceTranscodeVideo: false,
       forceTranscodeAudio: false,
       maxVideoBitrate: 120,
+      enableDirectPlay: false,
     },
   });
 
@@ -78,6 +79,7 @@ const ConfigForm: FC<Props> = ({ serverInfo }) => {
           forceTranscodeVideo: values.forceTranscodeVideo ?? false,
           forceTranscodeAudio: values.forceTranscodeAudio ?? false,
           maxVideoBitrate: values.maxVideoBitrate ?? 120,
+          enableDirectPlay: values.enableDirectPlay ?? false,
         },
         token: serverInfo.accessToken,
       });
